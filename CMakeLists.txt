@@ -34,7 +34,8 @@ endif()
 # --- Core library
 add_library(dip_core
   src/plant/double_inverted_pendulum.cpp
-  src/sim/csv_logger.cpp)
+  src/sim/csv_logger.cpp
+  src/control/care.cpp)
 target_include_directories(dip_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(dip_core PUBLIC Eigen3::Eigen PRIVATE dip_warnings)
 
@@ -54,7 +55,8 @@ if(DIP_BUILD_TESTS)
 
   add_executable(dip_tests
     tests/test_plant.cpp
-    tests/test_rk4.cpp)
+    tests/test_rk4.cpp
+    tests/test_care.cpp)
   target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(dip_tests)
