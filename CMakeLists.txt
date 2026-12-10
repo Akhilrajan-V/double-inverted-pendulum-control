@@ -1,0 +1,61 @@
+cmake_minimum_required(VERSION 3.20)
+project(dip_control VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(DIP_BUILD_TESTS "Build unit tests" ON)
+
+include(FetchContent)
+
+# --- Eigen (header-only). Use a system install if present, otherwise fetch 3.4.0.
+find_package(Eigen3 3.4 QUIET NO_MODULE)
+if(NOT TARGET Eigen3::Eigen)
+  set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+  set(EIGEN_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+  set(EIGEN_BUILD_PKGCONFIG OFF CACHE BOOL "" FORCE)
+  set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(eigen
+    URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(eigen)
+endif()
+
+# --- Warnings, applied to our own targets only.
+add_library(dip_warnings INTERFACE)
+if(MSVC)
+  target_compile_options(dip_warnings INTERFACE /W4 /permissive- /utf-8)
+else()
+  target_compile_options(dip_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
+endif()
+
+# --- Core library
+add_library(dip_core
+  src/plant/double_inverted_pendulum.cpp
+  src/sim/csv_logger.cpp)
+target_include_directories(dip_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(dip_core PUBLIC Eigen3::Eigen PRIVATE dip_warnings)
+
+# --- Apps
+add_executable(sim_cli apps/sim_cli.cpp)
+target_link_libraries(sim_cli PRIVATE dip_core dip_warnings)
+
+# --- Tests
+if(DIP_BUILD_TESTS)
+  enable_testing()
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(googletest)
+
+  add_executable(dip_tests
+    tests/test_plant.cpp
+    tests/test_rk4.cpp)
+  target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)
+  include(GoogleTest)
+  gtest_discover_tests(dip_tests)
+endif()

@@ -1,0 +1,15 @@
+# Build output
+build/
+out/
+cmake-build-*/
+.vs/
+.vscode/
+CMakeUserPresets.json
+
+# Simulation output
+*.csv
+!tests/data/*.csv
+
+# Python
+__pycache__/
+
