@@ -94,6 +94,7 @@ class KalmanFilter {
 
   void predict(const Input& u);
   void update(const Output& y);
+  void reset(const State& s0) { s_hat_ = s0; }
 
   const State& estimate() const { return s_hat_; }
   const MatA& covariance() const { return P_; }

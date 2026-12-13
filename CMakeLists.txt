@@ -40,6 +40,7 @@ add_library(dip_core
   src/control/lqi.cpp
   src/control/lqr_controller.cpp
   src/control/lqi_controller.cpp
+  src/control/controller_suite.cpp
   src/estimation/noisy_encoders.cpp
   src/estimation/observer.cpp
   src/math/discretize.cpp)
@@ -73,9 +74,11 @@ if(DIP_BUILD_TESTS)
     tests/test_lqi_controller.cpp
     tests/test_noisy_encoders.cpp
     tests/test_observer.cpp
+    tests/test_lqg.cpp
     tests/test_closed_loop.cpp
     tests/test_roa.cpp)
   target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(dip_tests)
 endif()
+
