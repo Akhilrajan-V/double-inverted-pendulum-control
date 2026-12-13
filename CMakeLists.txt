@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(dip_control VERSION 0.1.0 LANGUAGES CXX)
+project(dip_control VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(DIP_BUILD_TESTS "Build unit tests" ON)
+option(DIP_BUILD_VIZ "Build the real-time visualizer (fetches raylib, Dear ImGui, rlImGui)" ON)
 
 include(FetchContent)
 
@@ -82,3 +83,39 @@ if(DIP_BUILD_TESTS)
   gtest_discover_tests(dip_tests)
 endif()
 
+# --- Real-time visualizer (raylib + Dear ImGui via rlImGui)
+if(DIP_BUILD_VIZ)
+  set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(raylib
+    URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_Declare(imgui
+    URL https://github.com/ocornut/imgui/archive/refs/tags/v1.92.7.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  # rlImGui has no releases; pinned to the raylib 5.5 / ImGui 1.92 branch commit.
+  FetchContent_Declare(rlimgui
+    URL https://github.com/raylib-extras/rlImGui/archive/41cc11a2db4b0262d39ba7c27ed3c6aba58b95c5.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(raylib)
+  FetchContent_GetProperties(imgui)
+  if(NOT imgui_POPULATED)
+    FetchContent_Populate(imgui)
+  endif()
+  FetchContent_GetProperties(rlimgui)
+  if(NOT rlimgui_POPULATED)
+    FetchContent_Populate(rlimgui)
+  endif()
+
+  add_library(rlimgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${rlimgui_SOURCE_DIR}/rlImGui.cpp)
+  target_include_directories(rlimgui PUBLIC ${imgui_SOURCE_DIR} ${rlimgui_SOURCE_DIR})
+  target_link_libraries(rlimgui PUBLIC raylib)
+
+  add_executable(viz_app apps/viz_app.cpp)
+  target_link_libraries(viz_app PRIVATE dip_core rlimgui dip_warnings)
+endif()
