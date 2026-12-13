@@ -39,7 +39,10 @@ add_library(dip_core
   src/control/lqr.cpp
   src/control/lqi.cpp
   src/control/lqr_controller.cpp
-  src/control/lqi_controller.cpp)
+  src/control/lqi_controller.cpp
+  src/estimation/noisy_encoders.cpp
+  src/estimation/observer.cpp
+  src/math/discretize.cpp)
 target_include_directories(dip_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(dip_core PUBLIC Eigen3::Eigen PRIVATE dip_warnings)
 
@@ -68,6 +71,8 @@ if(DIP_BUILD_TESTS)
     tests/test_lqr.cpp
     tests/test_lqi.cpp
     tests/test_lqi_controller.cpp
+    tests/test_noisy_encoders.cpp
+    tests/test_observer.cpp
     tests/test_closed_loop.cpp
     tests/test_roa.cpp)
   target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)
