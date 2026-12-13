@@ -36,6 +36,16 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure
 
+      # Logs need a sign-in; annotations are public. Surface gtest failures there.
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: |
+          exe=build/dip_tests; [ -f build/${{ matrix.config }}/dip_tests.exe ] && exe=build/${{ matrix.config }}/dip_tests.exe
+          "$exe" --gtest_brief=1 2>&1 | grep -E "Failure|Expected|Which is|actual|\[  FAILED  \]" | head -60 > failures.txt || true
+          msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' failures.txt)
+          echo "::error title=Failing tests::${msg}"
+
       - name: Benchmark smoke run
         if: matrix.config == 'Release'
         shell: bash
