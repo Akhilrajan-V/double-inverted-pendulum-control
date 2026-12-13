@@ -28,10 +28,12 @@ struct ClosedLoopResult {
 /// Simulate u = controller.compute(s) on `sys` with RK4 from s0.
 ///
 /// `System`: State, Input, derivative(s, u)          (plant or LinearPlant)
-/// `Controller`: compute(s) -> Input, force_limit()  (LqrController)
+/// `Controller`: compute(s) -> Input, force_limit()  (LqrController, LqiController)
+/// The controller is taken by forwarding reference: stateful controllers (LQI)
+/// update their internal state, and temporaries are accepted.
 template <class System, class Controller>
 ClosedLoopResult<typename System::State> simulate_closed_loop(const System& sys,
-                                                              const Controller& controller,
+                                                              Controller&& controller,
                                                               typename System::State s0,
                                                               const ClosedLoopOptions& opt) {
   //   u_k = controller(s_k),   s_{k+1} = RK4(s_k, u_k, dt)
