@@ -1,7 +1,8 @@
 // Real-time visualizer for the double inverted pendulum on a cart.
 //
 //   viz_app [--controller N] [--theta1 DEG] [--theta2 DEG]
-//           [--frames N --screenshot FILE.png] [--nudge-frame N]
+//           [--frames N --screenshot FILE.png] [--nudges F1,-F2,...]
+//           [--capture-every K]
 //
 // The nonlinear plant runs at 1 kHz (RK4) in real time; the selected controller
 // from the suite closes the loop. Keys:
@@ -11,7 +12,10 @@
 // plant mass error and cart reference, and shows live plots.
 //
 // --frames/--screenshot run a fixed number of frames, save a PNG and exit
-// (used to check the rendering without a person at the screen).
+// (used to check the rendering without a person at the screen). --nudges
+// scripts nudges at the given frames (negative = push left), and
+// --capture-every K saves every K-th frame as frame_NNNN.png in the working
+// directory (tools/make_gif.py turns them into the README GIF).
 
 #include "dip/control/controller_suite.hpp"
 #include "dip/plant/double_inverted_pendulum.hpp"
@@ -51,7 +55,8 @@ struct Args {
   double theta1_deg = 5.0;
   double theta2_deg = -3.0;
   int frames = -1;
-  int nudge_frame = -1;
+  std::vector<int> nudges;  // frame numbers; negative = push left
+  int capture_every = 0;
   std::string screenshot;
 };
 
@@ -61,7 +66,8 @@ Args parse_args(int argc, char** argv) {
     const std::string key = argv[i];
     if (key == "-h" || key == "--help") {
       std::puts("usage: viz_app [--controller 0-4] [--theta1 DEG] [--theta2 DEG]\n"
-                "               [--frames N --screenshot FILE.png] [--nudge-frame N]");
+                "               [--frames N --screenshot FILE.png] [--nudges F1,-F2,...]\n"
+                "               [--capture-every K]");
       std::exit(0);
     }
     if (i + 1 >= argc) throw std::invalid_argument("missing value for " + key);
@@ -71,7 +77,16 @@ Args parse_args(int argc, char** argv) {
     else if (key == "--theta2") a.theta2_deg = std::stod(val);
     else if (key == "--frames") a.frames = std::stoi(val);
     else if (key == "--screenshot") a.screenshot = val;
-    else if (key == "--nudge-frame") a.nudge_frame = std::stoi(val);
+    else if (key == "--nudges") {
+      size_t pos = 0;
+      while (pos < val.size()) {
+        const size_t comma = val.find(',', pos);
+        a.nudges.push_back(std::stoi(val.substr(pos, comma - pos)));
+        if (comma == std::string::npos) break;
+        pos = comma + 1;
+      }
+    }
+    else if (key == "--capture-every") a.capture_every = std::stoi(val);
     else throw std::invalid_argument("unknown option " + key);
   }
   if (a.controller < 0 || a.controller >= static_cast<int>(dip::kAllControllers.size())) {
@@ -370,12 +385,19 @@ int main(int argc, char** argv) {
     InitWindow(kWidth, kHeight, "Double inverted pendulum - real-time control");
     SetTargetFPS(60);
     rlImGuiSetup(false);
+    ImGui::GetIO().IniFilename = nullptr;  // fixed layout: do not write imgui.ini
+    if (args.frames > 0) ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouse;  // scripted run
     {
       App app(args);
       for (int frame = 0; !WindowShouldClose(); ++frame) {
-        if (frame == args.nudge_frame) app.nudge(+1.0);
+        for (int n : args.nudges) {
+          if (frame == std::abs(n)) app.nudge(n < 0 ? -1.0 : +1.0);
+        }
         // Screenshot mode advances the simulation at exactly 60 Hz of sim time.
         app.frame(args.frames > 0 ? 1.0f / 60.0f : GetFrameTime());
+        if (args.capture_every > 0 && frame % args.capture_every == 0) {
+          TakeScreenshot(TextFormat("frame_%04d.png", frame / args.capture_every));
+        }
         if (args.frames > 0 && frame + 1 >= args.frames) {
           if (!args.screenshot.empty()) TakeScreenshot(args.screenshot.c_str());
           break;

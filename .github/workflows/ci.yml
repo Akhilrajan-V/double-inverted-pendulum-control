@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    name: ${{ matrix.os }} / ${{ matrix.config }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux: core library, apps and tests (the visualizer needs a display stack).
+          - os: ubuntu-latest
+            config: Release
+            viz: OFF
+          - os: ubuntu-latest
+            config: Debug
+            viz: OFF
+          # Windows: everything, including the raylib + Dear ImGui visualizer.
+          - os: windows-latest
+            config: Release
+            viz: ON
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DDIP_BUILD_VIZ=${{ matrix.viz }}
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.config }} --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure
+
+      - name: Benchmark smoke run
+        if: matrix.config == 'Release'
+        shell: bash
+        run: |
+          exe=build/metrics; [ -f build/Release/metrics.exe ] && exe=build/Release/metrics.exe
+          "$exe" --out results-ci.md --roa-step 6
+
+      - name: Upload benchmark table
+        if: matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.os }}
+          path: results-ci.md

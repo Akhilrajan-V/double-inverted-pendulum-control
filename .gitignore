@@ -13,3 +13,7 @@ CMakeUserPresets.json
 # Python
 __pycache__/
 
+
+# Local tool state
+imgui.ini
+CLAUDE.md

@@ -27,7 +27,7 @@ endif()
 # --- Warnings, applied to our own targets only.
 add_library(dip_warnings INTERFACE)
 if(MSVC)
-  target_compile_options(dip_warnings INTERFACE /W4 /permissive- /utf-8)
+  target_compile_options(dip_warnings INTERFACE /W4 /permissive- /utf-8 /bigobj)
 else()
   target_compile_options(dip_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 endif()
@@ -78,6 +78,7 @@ if(DIP_BUILD_TESTS)
     tests/test_noisy_encoders.cpp
     tests/test_observer.cpp
     tests/test_lqg.cpp
+    tests/test_csv_logger.cpp
     tests/test_closed_loop.cpp
     tests/test_roa.cpp)
   target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)

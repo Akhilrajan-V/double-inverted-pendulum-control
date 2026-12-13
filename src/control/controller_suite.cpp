@@ -8,6 +8,7 @@
 #include "dip/math/discretize.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace dip {
 
