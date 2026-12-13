@@ -35,13 +35,19 @@ endif()
 add_library(dip_core
   src/plant/double_inverted_pendulum.cpp
   src/sim/csv_logger.cpp
-  src/control/care.cpp)
+  src/control/care.cpp
+  src/control/lqr.cpp
+  src/control/lqr_controller.cpp)
 target_include_directories(dip_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(dip_core PUBLIC Eigen3::Eigen PRIVATE dip_warnings)
 
 # --- Apps
 add_executable(sim_cli apps/sim_cli.cpp)
 target_link_libraries(sim_cli PRIVATE dip_core dip_warnings)
+add_executable(lqr_cli apps/lqr_cli.cpp)
+target_link_libraries(lqr_cli PRIVATE dip_core dip_warnings)
+add_executable(roa_sweep apps/roa_sweep.cpp)
+target_link_libraries(roa_sweep PRIVATE dip_core dip_warnings)
 
 # --- Tests
 if(DIP_BUILD_TESTS)
@@ -56,7 +62,10 @@ if(DIP_BUILD_TESTS)
   add_executable(dip_tests
     tests/test_plant.cpp
     tests/test_rk4.cpp
-    tests/test_care.cpp)
+    tests/test_care.cpp
+    tests/test_lqr.cpp
+    tests/test_closed_loop.cpp
+    tests/test_roa.cpp)
   target_link_libraries(dip_tests PRIVATE dip_core dip_warnings GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(dip_tests)
