@@ -53,6 +53,8 @@ add_executable(sim_cli apps/sim_cli.cpp)
 target_link_libraries(sim_cli PRIVATE dip_core dip_warnings)
 add_executable(lqr_cli apps/lqr_cli.cpp)
 target_link_libraries(lqr_cli PRIVATE dip_core dip_warnings)
+add_executable(metrics apps/metrics.cpp)
+target_link_libraries(metrics PRIVATE dip_core dip_warnings)
 add_executable(roa_sweep apps/roa_sweep.cpp)
 target_link_libraries(roa_sweep PRIVATE dip_core dip_warnings)
 
